@@ -5,6 +5,8 @@ from requests import RequestException
 
 from EmotionDetection import emotion_detector
 
+INVALID_TEXT_MESSAGE = "Invalid text! Please try again!"
+
 app = Flask(__name__)
 app.json.sort_keys = False
 
@@ -17,16 +19,19 @@ def render_index_page():
 
 @app.get("/emotionDetector")
 def detect_emotion():
-    """Analyze the submitted text and return the emotion scores as JSON."""
+    """Return the emotion scores as JSON or an invalid-input message."""
     text_to_analyze = request.args.get("textToAnalyze", "")
     if not text_to_analyze.strip():
-        return jsonify(error="Enter text to analyze."), 400
+        return INVALID_TEXT_MESSAGE
 
     try:
         result = emotion_detector(text_to_analyze)
     except RequestException:
         app.logger.exception("Watson Emotion Predict request failed")
         return jsonify(error="Watson Emotion Predict is unavailable."), 502
+
+    if result["dominant_emotion"] is None:
+        return INVALID_TEXT_MESSAGE
 
     return jsonify(result)
 
